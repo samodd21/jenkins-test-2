@@ -11,7 +11,7 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = 'YOUR_DOCKERHUB_USERNAME/jenkins-website'
+        IMAGE_NAME = 'samodd21/samod-test-1'
         TEST_PORT = '8082'
     }
 
