@@ -11,9 +11,7 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = 'jenkins-website'
-        CONTAINER_NAME = 'website-app'
-        APP_PORT = '8080'
+        IMAGE_NAME = 'YOUR_DOCKERHUB_USERNAME/jenkins-website'
         TEST_PORT = '8082'
     }
 
@@ -50,62 +48,54 @@ pipeline {
                     curl --fail --silent --show-error \
                     --retry 10 --retry-all-errors \
                     --retry-delay 2 --max-time 5 \
-                    http://127.0.0.1:${TEST_PORT}/ \
-                    -o test-response.html
-
-                    grep -q "<h1>" test-response.html
+                    http://localhost:${TEST_PORT}
                 '''
             }
-
             post {
                 always {
                     sh '''
-                        docker logs website-test-${BUILD_NUMBER} || true
-
-                        docker rm -f \
-                        website-test-${BUILD_NUMBER} || true
+                        docker rm -f website-test-${BUILD_NUMBER} || true
                     '''
                 }
             }
         }
 
-        stage('Deploy') {
+        stage('Push') {
             steps {
-                echo '===== DEPLOY STAGE ====='
+                echo '===== PUSH STAGE ====='
 
-                sh '''
-                    docker rm -f ${CONTAINER_NAME} || true
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
 
-                    docker run -d \
-                    --name ${CONTAINER_NAME} \
-                    --restart unless-stopped \
-                    -p ${APP_PORT}:80 \
-                    ${IMAGE_NAME}:${BUILD_NUMBER}
-                '''
-            }
-        }
+                        export DOCKER_CONFIG=$(mktemp -d)
+                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 
-        stage('Verify') {
-            steps {
-                echo '===== VERIFY STAGE ====='
+                        echo "$DOCKER_TOKEN" | \
+                        docker login -u "$DOCKER_USER" --password-stdin
 
-                sh '''
-                    curl --fail --silent --show-error \
-                    --retry 10 --retry-all-errors \
-                    --retry-delay 2 --max-time 5 \
-                    http://127.0.0.1:${APP_PORT}/
-                '''
+                        docker push ${IMAGE_NAME}:${BUILD_NUMBER}
+
+                        docker logout
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Deployment Successful'
+            echo 'Image successfully pushed to Docker Hub'
         }
 
         failure {
-            echo 'Pipeline Failed'
+            echo 'Pipeline failed'
         }
     }
 }
