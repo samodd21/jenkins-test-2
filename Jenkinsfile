@@ -13,6 +13,7 @@ pipeline {
     environment {
         IMAGE_NAME = 'samodd21/samod-test-1'
         TEST_PORT = '8082'
+        IMAGE_TAG = "k8s-${BUILD_NUMBER}"
     }
 
     stages {
