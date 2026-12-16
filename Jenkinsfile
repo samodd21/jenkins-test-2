@@ -87,6 +87,19 @@ pipeline {
                 }
             }
         }
+        stage('Deploy') {
+    steps {
+        sh '''
+            sed "s/:IMAGE_TAG/:${IMAGE_TAG}/g" \
+                k8s/deployment.yaml | kubectl apply -f -
+
+            kubectl apply -f k8s/service.yaml
+
+            kubectl rollout status deployment/jenkins-website \
+                -n jenkins-lab --timeout=120s
+        '''
+    }
+}
     }
 
     post {
