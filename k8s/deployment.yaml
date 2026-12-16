@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenkins-website
+  namespace: jenkins-lab
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: jenkins-website
+  template:
+    metadata:
+      labels:
+        app: jenkins-website
+    spec:
+      containers:
+        - name: website
+          image: samodd21/samod-test-1:IMAGE_TAG
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
