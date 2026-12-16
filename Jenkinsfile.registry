@@ -13,6 +13,7 @@ pipeline {
     environment {
         IMAGE_NAME = 'samodd21/samod-test-1'
         TEST_PORT = '8082'
+        IMAGE_TAG = "k8s-${BUILD_NUMBER}"
     }
 
     stages {
@@ -87,6 +88,19 @@ pipeline {
                 }
             }
         }
+        stage('Deploy') {
+    steps {
+        sh '''
+            sed "s/:IMAGE_TAG/:${IMAGE_TAG}/g" \
+                k8s/deployment.yaml | kubectl apply -f -
+
+            kubectl apply -f k8s/service.yaml
+
+            kubectl rollout status deployment/jenkins-website \
+                -n jenkins-lab --timeout=120s
+        '''
+    }
+}
     }
 
     post {
